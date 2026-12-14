@@ -1,52 +1,83 @@
+<!-- Character Detail Page -->
 <div class="page-wrapper">
+
+  <!-- Character Artwork and Information Container -->
   <div class="detail-container">
-    <!-- Left Visual Area -->
+
+    <!-- Character Artwork Section -->
     <div class="artwork-viewport">
       <img
-        [src]="viewModel().character?.splash_art_url"
+        [src]="activeArtwork()"
         class="splash-art"
-        [alt]="viewModel().character?.name"
+        [alt]="character().name"
       />
-      <div class="name-overlay-bg">{{ viewModel().character?.name }}</div>
+      <div class="name-overlay-bg">{{ character().name }}</div>
+      @if (artworks().length > 1) {
+        <div class="art-switcher">
+          @for (art of artworks(); track $index) {
+            <lib-button
+              variant="round"
+              [active]="selectedArtIndex() === $index"
+              (click)="selectArtwork($index)"
+            >
+              {{ $index === 0 ? 'S' : $index }}
+            </lib-button>
+          }
+        </div>
+      }
     </div>
 
-    <!-- Right Information Panel -->
+    <!-- Character Information Panel -->
     <div class="info-pane">
-      <header class="char-header">
-        <div class="rarity-row">{{ viewModel().character?.rarity?.icon }}</div>
-        <h1 class="bold-name">{{ viewModel().character?.name }}</h1>
 
+      <!-- Character Header -->
+      <header class="char-header">
+        <div class="rarity-row">{{ character().rarity.icon }}</div>
+        <h1 class="bold-name">{{ character().name }}</h1>
+
+        <!-- Badge Row -->
         <div class="badge-row">
+
+          <!-- Path Badge -->
           <lib-badge
-            [icon]="viewModel().character?.path?.icon_url"
-            [label]="viewModel().character?.path?.name"
+            [icon]="character().path.icon_url"
+            [label]="character().path.name"
             variant="detail"
           ></lib-badge>
+          
+          <!-- Type Badge -->
           <lib-badge
-            [icon]="viewModel().character?.type?.icon_url"
-            [label]="viewModel().character?.type?.name"
+            [icon]="character().type.icon_url"
+            [label]="character().type.name"
             variant="detail"
           ></lib-badge>
         </div>
       </header>
 
+      <!-- Character Description -->
       <div class="description-scroll">
         <div
-          [innerHTML]="viewModel().character?.desc"
+          [innerHTML]="character().desc"
           class="flavor-text"
         ></div>
 
+        <!-- Faction Row -->
         <div class="faction-row">
           <span class="faction-label">AFFILIATION</span>
-          <span class="faction-value">{{ viewModel().character?.faction?.name }}</span>
+          <span class="faction-value">{{ character().faction.name }}</span>
         </div>
       </div>
 
-      <!-- Stats Panel -->
+      <!-- Character Base Stats -->
       <section class="stats-panel">
+
+        <!-- Base Stats Header -->
         <div class="stats-header">
+
+          <!-- Base Stats Label and Level Selector -->
           <span class="label">BASE STATS</span>
           <div class="level-selector">
+            <!-- Level 1 Button -->
             <lib-button
               variant="round"
               [active]="currentLevel === 'level1'"
@@ -55,6 +86,7 @@
               01
             </lib-button>
 
+            <!-- Level 80 Button -->
             <lib-button
               variant="round"
               [active]="currentLevel === 'level80'"
@@ -65,29 +97,30 @@
           </div>
         </div>
 
+        <!-- Base Stats Grid -->
         <div class="stat-grid">
-          <!-- Column 1: HP & DEF -->
+          <!-- HP Stat -->
           <div class="stat-box">
             <span class="stat-label">HP</span>
-            <span class="stat-value">{{ activeStats?.base_hp }}</span>
+            <span class="stat-value">{{ activeStats.base_hp }}</span>
           </div>
 
-          <!-- Column 2: ATK -->
+          <!-- ATK Stat -->
           <div class="stat-box">
             <span class="stat-label">ATK</span>
-            <span class="stat-value">{{ activeStats?.base_atk }}</span>
+            <span class="stat-value">{{ activeStats.base_atk }}</span>
           </div>
 
-          <!-- Column 1: DEF -->
+          <!-- DEF Stat -->
           <div class="stat-box">
             <span class="stat-label">DEF</span>
-            <span class="stat-value">{{ activeStats?.base_def }}</span>
+            <span class="stat-value">{{ activeStats.base_def }}</span>
           </div>
 
-          <!-- Column 2: SPD -->
+          <!-- SPD Stat -->
           <div class="stat-box">
             <span class="stat-label">SPD</span>
-            <span class="stat-value">{{ activeStats?.base_speed }}</span>
+            <span class="stat-value">{{ activeStats.base_speed }}</span>
           </div>
         </div>
       </section>

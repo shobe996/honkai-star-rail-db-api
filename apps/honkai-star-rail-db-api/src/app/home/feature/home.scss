@@ -1,20 +1,23 @@
 @use '../styles/theme' as hsr;
 
+// Styles for the home component
 :host {
   display: block;
   height: 100%;
-  overflow-y: auto; // Enables vertical scrolling inside the component boundary
+  overflow-y: auto;
 }
 
+// Container for the home component content
 .home-container {
   min-height: 100vh;
-  background: #050505;
-  color: #fff;
+  background: hsr.$hsr-bg-dark;
+  color: hsr.$hsr-color;
   padding: 3rem;
   box-sizing: border-box;
-  overflow-y: auto; // Ensures page can scroll when content exceeds viewport
+  overflow-y: auto;
 }
 
+// Header section of the home component
 .home-header {
   margin-bottom: 3rem;
 
@@ -34,24 +37,26 @@
   }
 }
 
+// Wrapper for the list of teams
 .teams-wrapper {
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
-  max-width: 1200px; // Limits maximum card width
-  margin: 0 auto;    // Centers the container on large screens
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
+// Individual team card styles
 .team-card {
-  background: #0d0e12;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: hsr.$hsr-card-bg;
+  border: 1px solid rgba(hsr.$hsr-color, 0.08);
   border-radius: 8px;
   padding: 1.5rem 2rem;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 30px rgba(hsr.$hsr-black, 0.5);
 
   .team-header {
     margin-bottom: 1.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(hsr.$hsr-color, 0.05);
     padding-bottom: 0.8rem;
     display: flex;
     justify-content: space-between;
@@ -61,12 +66,12 @@
       font-family: hsr.$font-display;
       font-size: 1.8rem;
       margin: 0;
-      color: #fff;
+      color: hsr.$hsr-color;
       letter-spacing: 1px;
     }
 
     .team-desc {
-      color: #666;
+      color: hsr.$hsr-label;
       font-size: 0.85rem;
       text-transform: uppercase;
       letter-spacing: 1px;
@@ -74,17 +79,18 @@
   }
 }
 
+// Grid layout for team members within a team card
 .members-grid {
   display: grid;
-  // Use 1fr so all 4 slots expand evenly across the card container width
   grid-template-columns: repeat(4, 1fr); 
   gap: 1.5rem;
   width: 100%;
   box-sizing: border-box;
 }
 
+// Individual character slot within the members grid
 .character-slot {
-  background: #15171c;
+  background: hsr.$hsr-piece-card-bg;
   border-radius: 6px;
   padding: 1rem;
   display: flex;
@@ -95,13 +101,13 @@
   transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 
   &.five-star .portrait-wrapper {
-    background: linear-gradient(180deg, #a35d55, hsr.$rarity-5);
+    background: hsr.$rarity-5-gradient;
     border-bottom: 2px solid hsr.$hsr-gold;
   }
 
   &.four-star .portrait-wrapper {
-    background: linear-gradient(180deg, #3f4064, hsr.$rarity-4);
-    border-bottom: 2px solid #9a6ade;
+    background: hsr.$rarity-4-gradient;
+    border-bottom: 2px solid hsr.$rarity-4;
   }
 
   .portrait-wrapper {
@@ -117,8 +123,8 @@
     .character-icon {
       width: 100%;
       height: 100%;
-      object-fit: cover; // Fills slot crisp without distorting aspect ratio
-      image-rendering: -webkit-optimize-contrast; // Enhances sharpness on scaled assets
+      object-fit: cover;
+      image-rendering: -webkit-optimize-contrast;
       transition: transform 0.25s ease;
     }
   }
@@ -135,14 +141,14 @@
   &:hover {
     transform: translateY(-4px);
     border-color: hsr.$hsr-gold;
-    box-shadow: 0 8px 20px rgba(246, 196, 56, 0.15);
+    box-shadow: 0 8px 20px rgba(hsr.$hsr-gold, 0.15);
 
     .portrait-wrapper .character-icon {
       transform: scale(1.08);
     }
 
     .character-name {
-      color: #fff;
+      color: hsr.$hsr-color;
     }
   }
 }

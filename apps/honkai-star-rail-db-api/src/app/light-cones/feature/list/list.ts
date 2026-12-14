@@ -5,11 +5,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { LightConeListFacadeService } from '../../data-access/light-cone-list.facade.service';
-import { LightConeSearchForm } from '../../data-access/light-cone-search-form.model';
-import { LightCone, LightConeSearchCriteria, SortOptions } from 'honkai-star-rail-db/models';
-import { lightConeRarityFilters, pathFilters } from 'honkai-star-rail-db/filters';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { LightConeListFacadeService } from '../../data-access/services/light-cone-list.facade.service';
+import { LightConeSearchForm } from '../../data-access/models/light-cone-search-form.model';
+import { LightCone, LightConeSearchCriteria } from 'honkai-star-rail-db/models';
 import { form, FormField } from '@angular/forms/signals';
 
 import {
@@ -21,7 +19,13 @@ import {
   SelectComponent,
 } from '@honkai-star-rail-db/webkit';
 import { Router } from '@angular/router';
+import { Store } from '@ngrx/store';
+import { lightConeSelectors } from '../../data-access/state/light-cone.selectors';
+import { sortDirectionOptions } from '../../../shared/consts/sort-direction-options';
 
+/**
+ * List component for displaying light cones.
+ */
 @Component({
   selector: 'app-list-component',
   imports: [
@@ -38,84 +42,147 @@ import { Router } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListComponent {
-  private _lightConeListFacadeSerice = inject(LightConeListFacadeService);
-  private _router = inject(Router);
-  private _currentPage = signal(1);
-  private _currentSize = signal(9);
+  // Light cone list facade service for handling business logic.
+  private _lightConeListFacadeService = inject(LightConeListFacadeService);
 
-  searchFormModel = signal<LightConeSearchForm>({
-    name: '',
-    path: '',
-    rarity: '',
-    effect: '',
-    sortBy: '',
-    sortDirection: '',
+  // Injected router for navigation
+  private _router = inject(Router);
+
+  // Store instance for accessing application state.
+  private _store = inject(Store);
+
+  // Signal for the search criteria from the store.
+  private _storeCriteria = this._store.selectSignal(
+    lightConeSelectors.selectSearchCriteria,
+  );
+
+  // Signal for the sort options from the store.
+  private _storeSortOptions = this._store.selectSignal(
+    lightConeSelectors.selectSortOptions,
+  );
+
+  /**
+   * Signal for the current page number.
+   */
+  currentPage = this._store.selectSignal(lightConeSelectors.selectPage);
+
+  /**
+   * Signal for the current page size.
+   */
+  currentSize = this._store.selectSignal(lightConeSelectors.selectSize);
+
+  // Signal for the search form model.
+  private _searchFormModel = signal<LightConeSearchForm>({
+    name: this._storeCriteria().name ?? '',
+    path: this._storeCriteria().path ?? '',
+    rarity: this._storeCriteria().rarity
+      ? this._storeCriteria().rarity + '-Star'
+      : '',
+    effect: this._storeCriteria().effect ?? '',
+    sortBy: this._storeSortOptions().by ?? '',
+    sortDirection: this._storeSortOptions().direction ?? '',
   });
 
+  /**
+   * Options for sorting by different fields.
+   */
   sortByOptions = [
     { label: 'ID', value: 'id' },
     { label: 'Name', value: 'name' },
     { label: 'Rarity', value: 'rarity' },
     { label: 'Path', value: 'path' },
   ];
-  sortDirectionOptions = [
-    { label: 'Ascending', value: 'asc' },
-    { label: 'Descending', value: 'desc' },
-  ];
+  /**
+   * Options for sorting by direction.
+   */
+  sortDirectionOptions = sortDirectionOptions;
 
-  searchForm = form(this.searchFormModel);
-  paths = pathFilters.all();
-  rarities = lightConeRarityFilters.all();
-  toDetails(id: number) {
-    this._router.navigate(['light-cone', 'detail', id]);
-  }
+  /**
+   * Form instance for the search form.
+   */
+  searchForm = form(this._searchFormModel);
+
+  /**
+   * Signal for the list of light cones.
+   */
+  lightCones = this._store.selectSignal(lightConeSelectors.selectLightCones);
+
+  /**
+   * Available paths for filtering.
+   */
+  paths = this._store.selectSignal(lightConeSelectors.selectPaths);
+
+  /**
+   * Available rarities for filtering.
+   */
+  rarities = this._store.selectSignal(lightConeSelectors.selectRarities);
+
+  // Signal for the currently selected character.
+  selectedLightCone = this._store.selectSignal(
+    lightConeSelectors.selectLightCone,
+  );
+
+  // Flag to indicate if the component has been initialized.
+  private _isInitialized = false;
+
+  // Signal for the toggle state of character stats (level1 or level80).
   statsToggleState = new Map<number, 'level1' | 'level80'>();
-  viewModel = toSignal(this._lightConeListFacadeSerice.viewModel$, {
-    initialValue: {
-      lightCones: {
-        data: [],
-        total: 0,
-        hasMore: false,
-        page: 0,
-        size: 0,
-      },
-    },
-  });
 
   constructor() {
+    this._loadOptions();
+
     effect(() => {
-      const { name, path, rarity, effect, sortBy, sortDirection } =
-        this.searchForm().value();
+      this.currentPage();
+      this.currentSize();
+      this.searchForm().value();
 
-      const criteria: LightConeSearchCriteria = {
-        name: name ?? '',
-        path: path ?? '',
-        effect: effect ?? '',
-        rarity: rarity ? Number.parseInt(rarity) : undefined,
-      };
-
-      if (sortBy && sortDirection) {
-        const sortOptions: SortOptions<LightCone> = this.generateSortOptions(
-          sortBy,
-          sortDirection,
-        );
-        this._lightConeListFacadeSerice.filter(
-          criteria,
-          this._currentPage(),
-          this._currentSize(),
-          sortOptions,
-        );
-      } else {
-        this._lightConeListFacadeSerice.filter(
-          criteria,
-          this._currentPage(),
-          this._currentSize(),
-        );
+      if (!this._isInitialized) {
+        this._isInitialized = true;
+        return;
       }
+
+      this._loadLightCones();
     });
   }
 
-  toggleStats(lightConeId: number) {
+  /**
+   * Navigate to the details page of a specific light cone.
+   * @param lightCone The light cone to navigate to the details page for.
+   */
+  toDetails(lightCone: LightCone): void {
+    if (lightCone.id !== this.selectedLightCone()?.id) {
+      this._lightConeListFacadeService.goToDetails(lightCone);
+    }
+    this._router.navigate(['light-cone', 'detail', lightCone.id]);
+  }
+
+  /**
+   * Load the list of light cones based on the current search criteria and pagination.
+   */
+  private _loadLightCones(): void {
+    const { name, effect, path, rarity, sortBy, sortDirection } =
+      this.searchForm().value();
+
+    const criteria: LightConeSearchCriteria = {
+      name: name ?? '',
+      effect: effect ?? '',
+      path: path ?? '',
+      rarity: rarity ? Number.parseInt(rarity) : undefined,
+    };
+
+    this._lightConeListFacadeService.filter(
+      criteria,
+      this.currentPage(),
+      this.currentSize(),
+      sortBy,
+      sortDirection,
+    );
+  }
+
+  /**
+   * Toggle the stats view for a specific light cone between level1 and level80.
+   */
+  toggleStats(lightConeId: number): void {
     const current = this.statsToggleState.get(lightConeId) || 'level1';
     this.statsToggleState.set(
       lightConeId,
@@ -123,21 +190,38 @@ export class ListComponent {
     );
   }
 
+  /**
+   * Get the stats for a light cone based on the current toggle state.
+   * @param lightCone The light cone whose stats are being retrieved.
+   * @param id The ID of the light cone.
+   * @returns The stats for the specified level.
+   */
   getStats(lightCone: LightCone, id: number) {
     const level = this.statsToggleState.get(id) || 'level1';
     return lightCone.stats[level];
   }
 
-  goToPage(page: number) {
-    this._currentPage.set(page);
+  /**
+   * Navigate to a specific page of the character list.
+   * @param page The page number to navigate to.
+   */
+  goToPage(page: number): void {
+    this._lightConeListFacadeService.updatePage(page);
   }
 
-  updatePageSize(size: number) {
-    this._currentSize.set(size);
-    this._currentPage.set(1);
+  /**
+   * Update the number of items displayed per page and reset to the first page.
+   * @param size The new page size.
+   */
+  updatePageSize(size: number): void {
+    this._lightConeListFacadeService.updateSize(size);
+    this._lightConeListFacadeService.updatePage(1);
   }
 
-  resetFilters() {
+  /**
+   * Reset the search filters to their initial state.
+   */
+  resetFilters(): void {
     const initial: LightConeSearchForm = {
       name: '',
       path: '',
@@ -147,31 +231,36 @@ export class ListComponent {
       sortDirection: '',
     };
     this.searchForm().reset(initial);
-    this._currentPage.set(1);
+    this._lightConeListFacadeService.updatePage(1);
   }
 
-  private generateSortOptions(
-    sortBy: string,
-    sortDirection: string,
-  ): SortOptions<LightCone> {
-    const sortOptions: SortOptions<LightCone> = {} as SortOptions<LightCone>;
-    if (sortBy && sortDirection) {
-      switch (sortBy) {
-        case 'id':
-          sortOptions.by = (lightCone) => lightCone.id;
-          break;
-        case 'name':
-          sortOptions.by = (lightCone) => lightCone.name;
-          break;
-        case 'rarity':
-          sortOptions.by = (lightCone) => lightCone.rarity.value;
-          break;
-        case 'path':
-          sortOptions.by = (lightCone) => lightCone.path.name;
-          break;
-      }
-      sortOptions.direction = sortDirection as 'asc' | 'desc';
+  // Load the options for characters, paths, types, rarities, and factions if they are empty.
+  private _loadOptions(): void {
+    if (this.areLightConesEmpty()) {
+      this._loadLightCones();
     }
-    return sortOptions;
+
+    if (this.arePathsEmpty()) {
+      this._lightConeListFacadeService.getPaths();
+    }
+
+    if (this.areRaritiesEmpty()) {
+      this._lightConeListFacadeService.getRarities();
+    }
+  }
+
+  // Check if the light cone list is empty.
+  private areLightConesEmpty(): boolean {
+    return !this.lightCones()?.data?.length;
+  }
+
+  // Check if the path options are empty.
+  private arePathsEmpty(): boolean {
+    return !this.paths().length;
+  }
+
+  // Check if the rarity options are empty.
+  private areRaritiesEmpty(): boolean {
+    return !this.rarities().length;
   }
 }

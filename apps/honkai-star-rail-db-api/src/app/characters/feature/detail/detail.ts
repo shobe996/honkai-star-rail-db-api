@@ -1,14 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
+  signal,
   OnInit,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { BadgeComponent, ButtonComponent } from '@honkai-star-rail-db/webkit';
-import { CharacterDetailFacadeService } from '../../data-access/character-detail.facade.service';
+import { Store } from '@ngrx/store';
+import { characterSelectors } from '../../data-access/state/character.selectors';
+import { Router } from '@angular/router';
 
+/**
+ * Detail component for displaying character information.
+ */
 @Component({
   selector: 'app-detail-component',
   imports: [BadgeComponent, ButtonComponent],
@@ -17,28 +22,55 @@ import { CharacterDetailFacadeService } from '../../data-access/character-detail
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailComponent implements OnInit {
-  private _characterDetailFacadeService = inject(CharacterDetailFacadeService);
+
+  // Injected router for navigation
+  private _router = inject(Router);
+
+  // Injected store for state management
+  private _store = inject(Store);
+
+  // Signal for the currently selected character
+  character = this._store.selectSignal(characterSelectors.selectCharacter)
+
+  // Current level for displaying stats
   currentLevel: 'level1' | 'level80' = 'level80';
 
-  private _route = inject(ActivatedRoute);
+  // Currently selected artwork index
+  selectedArtIndex = signal(0);
 
-  viewModel = toSignal(this._characterDetailFacadeService.viewModel$, {
-    initialValue: { character: null },
+  // Computed signal for the list of artworks
+  artworks = computed(() => {
+    const { splash_art_url, outfits } = this.character();
+    return [splash_art_url, ...(outfits ?? [])].filter(Boolean);
   });
 
-  ngOnInit(): void {
-    const idString = this._route.snapshot.paramMap.get('id');
-    if (idString) {
-      const id = Number.parseInt(idString);
-      this._characterDetailFacadeService.getById(id);
-    }
+  // Computed signal for the currently active artwork
+  activeArtwork = computed(() => {
+    const arts = this.artworks();
+    return arts[this.selectedArtIndex()] ?? arts[0];
+  });
+
+  // Method to select a specific artwork by index
+  selectArtwork(index: number): void {
+    this.selectedArtIndex.set(index);
   }
 
+  /**
+   * Getter for the active stats based on the current level
+   */
   get activeStats() {
-    return this.viewModel().character?.stats[this.currentLevel];
+    return this.character().stats[this.currentLevel];
   }
 
-  toggleLevel(level: 'level1' | 'level80') {
+  // Method to toggle the current level for displaying stats
+  toggleLevel(level: 'level1' | 'level80'): void {
     this.currentLevel = level;
+  }
+  
+  ngOnInit(): void {
+    const keys = Object.keys(this.character()?.stats ?? {})
+    if (!keys.length) {
+      this._router.navigate(['character', 'list']);
+    }
   }
 }
